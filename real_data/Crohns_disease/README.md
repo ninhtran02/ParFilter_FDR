@@ -68,21 +68,25 @@ The analysis assesses 2-out-of-3 and 3-out-of-3 replicability using the followin
 - IHW
 - No-Covar-ParFilter
 
-The nominal FDR target is `q = 0.05`. Inflated-AdaFilter-BH is run at `q / sum(1 / (1:m))`, where `m` is the number of common genes. No-Covar-ParFilter uses `K = u` groups, `lambda_vec = rep(0.5, K)`, and screening cutoffs of 1 for full replicability. For partial replicability, set `eta <- 0.5` before running the comparison, following the default implementation described in Section 5.1 of the manuscript. The random seed is `1234568`.
+The nominal FDR target is `q = 0.05`. Inflated-AdaFilter-BH is run at `q / sum(1 / (1:m))`, where `m` is the number of common genes. No-Covar-ParFilter uses `K = u` groups, `lambda_vec = rep(0.5, K)`, and screening cutoffs of 1 for full replicability. For partial replicability, the script sets `eta <- 0.5`, following the default implementation described in Section 5.1 of the manuscript. The random seed is `1234568`.
 
 ## 6. Running the analysis
 
 Use an R installation with Bioconductor. The data preparation script checks for and installs missing packages through `BiocManager`. The required packages are `GEOquery`, `Biobase`, `limma`, `AnnotationDbi` and the three annotation packages listed above. The optional `curl` package provides an alternative download mechanism. Plotting requires `ggplot2`.
 
-Before running the script:
+Install the dependencies described in [the environment guide](../../environment/README.md), then run from the repository root:
 
-- Set the working directory to this analysis directory (replace or remove the machine-specific `setwd()` call at the beginning of the script).
-- Load the accompanying ParFilter and competing-method functions, including `ParFilter`, `AdaFilter_procedure`, `CoFilter_procedure`, `BH_procedure`, `CAMT_procedure`, `AdaPT_procedure`, `IHW_procedure` and `stouffer_fun`, along with their dependencies.
-- Load `ggplot2` and define `eta <- 0.5` as above. The supplied comparison code assumes these objects are already available in the R session.
+```bash
+Rscript --vanilla real_data/Crohns_disease/Crohns_disease_case_study.R
+```
+
+The script sources the required methodology and comparison functions, loads `ggplot2`, and uses `generated/Crohns_disease/` as its working directory. Existing GEO caches or saved inputs should be placed in the corresponding subdirectories of that working directory. The archived manuscript figures under `results/` are not overwritten.
 
 Run the data preparation and comparison sections in order. The script requires internet access to retrieve the GEO files unless they have already been cached. If a download fails, follow the script's instructions to download the Series Matrix file manually and save it in `GEO_cache/`.
 
 ## 7. Output files
+
+All paths below are relative to the analysis working directory under `generated/`.
 
 The directory `GEO_results_3studies/` contains the study-specific sample metadata and fitted results, as well as:
 
@@ -92,5 +96,7 @@ The directory `GEO_results_3studies/` contains the study-specific sample metadat
 | `CD_meta_analysis_3studies.RData` | Aligned primary and auxiliary matrices, common gene symbols and study identifiers |
 | `CD_auxiliary_inputs.RData` | Primary p-values and optional auxiliary summaries |
 | `ParFilter_inputs_with_X_lists.RData` | Actual comparison inputs: primary p-values and all-zero covariates |
+
+The comparison code also saves `rejection_sets_u2.rds`, `rejection_sets_u3.rds`, `rejection_counts_u2.csv` and `rejection_counts_u3.csv` in `GEO_results_3studies/`. A failed competitor fit stops the analysis rather than being counted as zero discoveries.
 
 The comparison code produces `CD_2.pdf` and `CD_3.pdf` in the working directory, showing the numbers of rejections for the two replicability levels. The final lines identify the genes rejected exclusively by No-Covar-ParFilter at 3-out-of-3 replicability and rank them by their Stouffer-GBHPC p-values.

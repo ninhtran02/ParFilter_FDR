@@ -74,17 +74,19 @@ The analysis assesses 2-out-of-3 and 3-out-of-3 replicability using the followin
 
 The nominal FDR target is `q = 0.05`. Inflated-AdaFilter-BH is run at `q / sum(1 / (1:m))`, where `m` is the number of common genes. Both ParFilter implementations use `K = u` groups, `lambda_vec = rep(0.5, K)`, and `eta_vec = rep(0.5, n)` for partial replicability or `eta_vec = rep(1, n)` for full replicability. The random seed is `1234567`.
 
-The supplied comparison code records an empty rejection set if CAMT or AdaPT raises an error. An empty set produced by this fallback should be distinguished from a successful run returning no discoveries.
+If a competing method raises an error, the script stops rather than treating the error as zero discoveries. A successful run returning no discoveries is distinct from a failed fit.
 
 ## 6. Running the analysis
 
 Use an R installation with Bioconductor. Reconstructing the inputs from GEO requires `GEOquery`, `limma` and `Biobase`. The GPL16570 annotation fallback additionally requires `AnnotationDbi` and `mogene20sttranscriptcluster.db`. The script installs missing packages where specified. Plotting requires `ggplot2`.
 
-Before running the script:
+Install the dependencies described in [the environment guide](../../environment/README.md), then run from the repository root:
 
-- Set the working directory to this analysis directory (replace or remove the machine-specific `setwd()` call at the beginning of the script).
-- Load the accompanying ParFilter and competing-method functions, including `ParFilter`, `AdaFilter_procedure`, `CoFilter_procedure`, `BH_procedure`, `CAMT_procedure`, `AdaPT_procedure`, `IHW_procedure` and `stouffer_fun`, along with their dependencies.
-- Load `ggplot2`.
+```bash
+Rscript --vanilla real_data/DSS_colitis/DSS_colitis_case_study.R
+```
+
+The script sources the required methodology and comparison functions, loads `ggplot2`, and uses `generated/DSS_colitis/` as its working directory. Existing GEO caches or saved inputs should be placed in the corresponding subdirectories of that working directory. The archived manuscript figures under `results/` are not overwritten.
 
 Run the data preparation and comparison sections in order. The script obtains its primary p-values and raw auxiliary coefficients from the following sources, in decreasing order of preference:
 
@@ -95,9 +97,10 @@ Run the data preparation and comparison sections in order. The script obtains it
 
 In all cases, the standardized covariate matrices are reconstructed from the raw coefficients rather than reusing previously saved standardized matrices. If the GEO download fails, use the existing saved inputs or place the official Series Matrix and matching platform annotation files in the GEO cache directory.
 
-For standalone execution using saved inputs, the study-order validation in the supplied script must not depend on `study_results`, which is created only in the GEO reconstruction branch. Use `identical(colnames(p_mat), c("GSE35651", "GSE89851", "GSE186597"))` in place of `identical(colnames(p_mat), names(study_results))` in the input checks.
 
 ## 7. Output files
+
+All paths below are relative to the analysis working directory under `generated/`.
 
 The directory `DSS_3study_GSE35651_GSE89851_GSE186597_coefficients/` contains:
 

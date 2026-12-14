@@ -1,4 +1,7 @@
-setwd("/Users/ninht/Library/CloudStorage/GoogleDrive-ninhtran021998@gmail.com/My Drive/PhD/Replicability/Paper Simulations/Covariate-Assisted/Second Round Codes/RealData2/UC2")
+source("R/setup.R")
+library(ggplot2)
+dir.create("generated/Crohns_disease", recursive = TRUE, showWarnings = FALSE)
+setwd("generated/Crohns_disease")
 
 # ============================================================
 # GEO META-ANALYSIS: CROHN'S DISEASE VS HEALTHY
@@ -1049,14 +1052,14 @@ save(p_mat, x_mat, x_abs_mat, x_logFC_mat, p_aux_mat,
 message("\nSUCCESS: data preparation completed. Matrix dimensions: ",
         nrow(p_mat), " genes x ", ncol(p_mat), " studies.")
 message("Auxiliary covariates retained in x_mat, X_mat and X_list_aux.")
-message("No ParFilter procedures were run in this file.")
+
 
 
 ##
 
 
 
-# Signed moderated t-statistics
+# All-zero covariates for the reported analysis.
 
 X_mat <- cbind(rep(0,dim(p_mat)[1]))
 X_list <- list(X_mat,
@@ -1065,6 +1068,10 @@ X_list <- list(X_mat,
 
 
 n <- dim(p_mat)[2]
+eta <- 0.5
+methods <- c("BH", "Inflated-AdaFilter-BH", "AdaFilter-BH", "CAMT",
+             "AdaPT", "IHW", "CoFilter-BH", "No-Covar-ParFilter")
+if (nrow(p_mat) != 8161L) warning("Expected 8,161 common genes; check annotation versions.")
 set.seed(1234568)
 
 for(u in 2:n){
@@ -1146,7 +1153,7 @@ for(u in 2:n){
     
     if(method == "CAMT"){
       print(method)
-      R_set <-  tryCatch(expr = CAMT_procedure(p_mat = p_mat, u = u, q = q, X_mat = X_mat), error = function(e) numeric(0))
+      R_set <-  run_competitor(CAMT_procedure(p_mat = p_mat, u = u, q = q, X_mat = X_mat), method, paste("replicability level", u))
       R_05_list[[method]] <- R_set
     }
     
@@ -1196,6 +1203,8 @@ for(u in 2:n){
   
   R_05_dat <- data.frame(Method = names(R_05_list), Rejections = unlist(lapply(R_05_list, length)))
   R_05_dat$Method <- as.factor(R_05_dat$Method)
+  saveRDS(R_05_list, file.path(results_dir, paste0("rejection_sets_u", u, ".rds")))
+  write.csv(R_05_dat, file.path(results_dir, paste0("rejection_counts_u", u, ".csv")), row.names = FALSE)
   # Make the plots
   R_05_plot <- ggplot(R_05_dat, aes(x=Method, y= Rejections, fill=Method )) +  
     geom_bar(stat = "identity" ) +

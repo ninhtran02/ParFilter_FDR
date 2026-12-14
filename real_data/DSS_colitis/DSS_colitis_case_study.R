@@ -1,4 +1,7 @@
-setwd("/Users/ninht/Library/CloudStorage/GoogleDrive-ninhtran021998@gmail.com/My Drive/PhD/Replicability/Paper Simulations/Covariate-Assisted/Second Round Codes/RealData2/DSS_Colitis")
+source("R/setup.R")
+library(ggplot2)
+dir.create("generated/DSS_colitis", recursive = TRUE, showWarnings = FALSE)
+setwd("generated/DSS_colitis")
 
 # ============================================================================
 # DSS-induced colitis
@@ -22,10 +25,8 @@ audit_dir <- file.path(out_dir, "audit")
 dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
 
-# Prefer the input .RData previously written by the ORIGINAL DSS script.
-# It already contains p_mat AND the unstandardized auxiliary coefficients
-# (raw_covars); only X_mat and X_list were saved incorrectly in that version.
-# This path avoids any need to contact GEO and preserves the original genes.
+# Reuse saved primary p-values and unstandardized auxiliary coefficients
+# when available. Reconstruct standardized covariates from the coefficients.
 legacy_dir <- "DSS_3study_GSE35651_GSE89851_GSE186597_moderated_t"
 legacy_inputs_file <- file.path(
   legacy_dir,
@@ -167,7 +168,7 @@ if (!is.null(saved_input_file)) {
     group
   }
   
-  # Feature-wise normalization follows the user's original GEO2R scripts.
+  # Assess whether processed expression intensities require log2 transformation.
   normalize_if_needed <- function(ex, gse) {
     qx <- as.numeric(stats::quantile(ex,
                                      probs = c(0, 0.25, 0.5, 0.75, 0.99, 1), na.rm = TRUE))
@@ -289,7 +290,7 @@ if (!is.null(saved_input_file)) {
   # Existing definitions, unchanged:
   #   main = WT_UT - WT_DSS
   #   cov  = ATF6bKO_UT - ATF6bKO_DSS, ATF6aKO_UT - ATF6aKO_DSS
-  # The uploaded GEO2R assignment is "110022334455" in ascending GSM order.
+  # The GEO2R group assignment is "110022334455" in ascending GSM order.
   g35651 <- read_geo("GSE35651", "GPL7202")
   gsm35651 <- sort(Biobase::sampleNames(g35651))
   if (length(gsm35651) != 12L)
@@ -449,7 +450,7 @@ stopifnot(
   all(is.finite(p_mat)),
   all(p_mat >= 0 & p_mat <= 1),
   identical(rownames(p_mat), gene_names),
-  identical(colnames(p_mat), names(study_results))
+  identical(colnames(p_mat), c("GSE35651", "GSE89851", "GSE186597"))
 )
 
 # Fail explicitly rather than silently report a different number of genes
@@ -480,7 +481,7 @@ PF_covars <- X_mat
 x_mat <- X_mat
 X_list_parfilter <- X_list  # exactly the study-specific input used by ParFilter
 
-# Guard against accidentally reintroducing the previous t-statistic version.
+# Validate the dimensions, ordering and standardization of coefficient-based covariates.
 stopifnot(
   identical(vapply(X_list, ncol, integer(1)),
             c(GSE35651 = 2L, GSE89851 = 2L, GSE186597 = 1L)),
@@ -493,7 +494,7 @@ stopifnot(
   isTRUE(all.equal(colMeans(X_mat), setNames(rep(0, 5L),
                                              colnames(X_mat)),
                    tolerance = 1e-10, check.attributes = FALSE)),
-  isTRUE(all.equal(apply(X_mat, 2L, stats::sd), rep(1, 5L),
+  isTRUE(all.equal(apply(X_mat, 2L, stats::sd), setNames(rep(1, 5L), colnames(X_mat)),
                    tolerance = 1e-10, check.attributes = FALSE)),
   all(is.finite(X_mat)),
   isTRUE(all.equal(IHW_covars, rowMeans(do.call(cbind, X_list)),
@@ -635,12 +636,12 @@ for(u in 2:(dim(p_mat)[2])){
     
     if(method == "CAMT"){
       print(method)
-      R_set <-  tryCatch(expr = CAMT_procedure(p_mat = p_mat, u = u, q = q, X_mat = X_mat), error = function(e) numeric(0))
+      R_set <-  run_competitor(CAMT_procedure(p_mat = p_mat, u = u, q = q, X_mat = X_mat), method, paste("replicability level", u))
       R_05_list[[method]] <- R_set
     }
     
     if(method == "AdaPT"){
-      R_set <- tryCatch(expr = AdaPT_procedure(p_mat = p_mat, X_mat = X_mat, u = u, q = q), error = function(e) numeric(0))
+      R_set <- run_competitor(AdaPT_procedure(p_mat = p_mat, X_mat = X_mat, u = u, q = q), method, paste("replicability level", u))
       R_05_list[[method]] <- R_set
     }
     
@@ -727,4 +728,3 @@ PF_R_set <- unique(c(R_05_list$ParFilter))
 length(sort(reference_PC_p_values[setdiff(PF_R_set,not_PF_R_set)]))
 # TOP 20 genes uniquely identified by ParFilter
 cbind(sort(reference_PC_p_values[setdiff(PF_R_set,not_PF_R_set)])[1:20])
-
