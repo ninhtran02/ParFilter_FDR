@@ -36,7 +36,7 @@ The `(u,n)` lists are indexed in the following order:
 
 The dependence job accepts an optional fifth argument `rho`, defaulting to `-0.8` as specified in Appendix F.3. Separate correlation settings are written to distinct output folders.
 
-Each of 50 batches runs 20 repetitions by default, for a total of 1,000 repetitions per parameter combination. This matches the manuscript's stated repetition count. The originally supplied drivers used 10 repetitions per batch for alternative independence and 40 for K and lambda sensitivity. To reproduce those original batch settings instead, set `PARFILTER_NSIMS=10` or `PARFILTER_NSIMS=40`, respectively. The batch count that generated the archived figures cannot be established from the figures alone. Use a separate `PARFILTER_OUTPUT_DIR` for runs with different repetition counts; do not combine their batches.
+Each of 50 batches runs 20 repetitions by default, for a total of 1,000 repetitions per parameter combination, matching the simulation repetition count reported in the manuscript. Use a separate PARFILTER_OUTPUT_DIR for runs with different repetition counts.
 
 ## 3. Submit one job first
 

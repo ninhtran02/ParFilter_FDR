@@ -165,7 +165,7 @@ for(iter in 1:nsims){
       }
       if(u < n){
         K <- u
-        lambda_vec <- rep(eta/2,K)
+        lambda_vec <- rep(0.5,K)
         eta_vec <- rep(eta,n)
       }
       X_list_no_covar <- rep(list(rep(0,m)),n)

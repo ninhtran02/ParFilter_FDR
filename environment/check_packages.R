@@ -9,7 +9,17 @@ if ("--install" %in% commandArgs(TRUE) && length(missing())) {
   if (!requireNamespace("BiocManager", quietly = TRUE)) {
     install.packages("BiocManager", repos = "https://cloud.r-project.org")
   }
-  BiocManager::install(missing(), ask = FALSE, update = FALSE)
+  github_packages <- c(
+    CAMT = "jchen1981/CAMT",
+    adaFilter = "jingshuw/adaFilter",
+    adaptMT = "lihualei71/adaptMT"
+  )
+  
+  pkgs <- missing()
+  idx <- pkgs %in% names(github_packages)
+  pkgs[idx] <- unname(github_packages[pkgs[idx]])
+  
+  BiocManager::install(pkgs, ask = FALSE, update = FALSE)
 }
 versions <- vapply(packages, function(p) {
   if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_

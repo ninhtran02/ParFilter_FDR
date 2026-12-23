@@ -80,7 +80,7 @@ for(iter in 1:nsims){
     eta <- as.numeric(sub(".*_", "", method))/100
     
     K <- u
-    lambda_vec <- rep(eta/2,K)
+    lambda_vec <- rep(0.5,K)
     #lambda_vec <- rep(0.5,K)
     eta_vec <- rep(eta,n)
       
